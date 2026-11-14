@@ -1,4 +1,5 @@
 import numpy as np
+import math
 
 #gerando bits aleatórios
 
@@ -36,3 +37,17 @@ for i in range(len(bits)):
 print(" Número de erros:", erros)
 ber = erros / len(bits)
 print(" Taxa de erro de bit (BER):", ber)
+
+if sigma == 0:
+    ber_teorica = 0.0
+else:
+    ber_teorica = 0.5 * math.erfc(
+        1 / (math.sqrt(2) * sigma)
+    )
+
+print(f"BER simulada: {ber:.4f}")
+print(f"BER teórica: {ber_teorica:.4f}")
+
+diferenca = abs(ber - ber_teorica)
+
+print(f"Diferença absoluta: {diferenca:.4f}")

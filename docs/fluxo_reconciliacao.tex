@@ -44,6 +44,8 @@
 \chapter{Objetivo e delimitação}
 Descrever a cadeia elementar de geração de bits, mapeamento antipodal, passagem por canal BI-AWGN, detecção e cálculo de BER. Trata-se de uma base didática e computacional para os futuros módulos de reconciliação; o fluxo não implementa a reconciliação multidimensional completa nem um decodificador LDPC.
 
+
+
 \chapter{Diagrama funcional}
 \begin{center}
 \begin{tikzpicture}[
@@ -81,6 +83,74 @@ Para $b=1$, temos $x=1-2(1)=-1$. Se o ruído sorteado for $z=+0{,}4$, então
 y=-1+0{,}4=-0{,}6.
 \end{equation}
 Como $y<0$, o detector estima $\hat b=1$: não houve erro nesta observação.
+
+\chapter{Validação experimental do canal BI-AWGN}
+
+Para validar a implementação computacional do canal
+BI-AWGN, foram realizadas simulações com diferentes
+valores de desvio padrão do ruído ($\sigma$).
+
+Em cada experimento, foram transmitidos 10.000 bits,
+utilizando mapeamento antipodal e detecção por limiar
+zero. A taxa de erro de bit experimental foi calculada
+pela razão entre o número de bits detectados
+incorretamente e o total de bits transmitidos:
+
+\begin{equation}
+\mathrm{BER}_{\text{simulada}} =
+\frac{N_{\text{erros}}}{N_{\text{bits}}}.
+\end{equation}
+
+Para a comparação teórica, foi utilizada a expressão:
+
+\begin{equation}
+\mathrm{BER}_{\text{teórica}} =
+\frac{1}{2}\operatorname{erfc}
+\left(
+\frac{1}{\sqrt{2}\sigma}
+\right),
+\quad \sigma > 0.
+\end{equation}
+
+Para $\sigma=0$, considera-se BER teórica igual a zero,
+uma vez que não há ruído no canal.
+
+\section{Resultados experimentais}
+
+A Tabela~\ref{tab:validacao-biawn} apresenta os resultados
+obtidos para três configurações de ruído.
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados experimentais do canal BI-AWGN}
+\label{tab:validacao-biawn}
+\begin{tabular}{c|c|c|c|c}
+\toprule
+$\sigma$ & Erros & BER simulada &
+BER teórica & Diferença absoluta \\
+\midrule
+0,0 & 0 & 0,0000 & 0,0000 & 0,0000 \\
+0,5 & 220 & 0,0220 & 0,0228 & 0,0008 \\
+1,0 & 1595 & 0,1595 & 0,1587 & 0,0008 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os resultados demonstram que o aumento do desvio padrão
+do ruído provoca o aumento da taxa de erro de bit.
+Esse comportamento está de acordo com o modelo
+matemático do canal BI-AWGN.
+
+Também se observa que os valores experimentais são
+próximos dos valores teóricos. As pequenas diferenças
+são esperadas, pois a simulação utiliza uma quantidade
+finita de bits, enquanto a expressão teórica representa
+a probabilidade de erro do modelo.
+
+Portanto, os experimentos fornecem uma validação
+inicial da implementação computacional do canal
+BI-AWGN, demonstrando sua compatibilidade com o
+comportamento matemático esperado.
 
 \chapter{Relação com o plano de trabalho}
 Este diagrama atende ao estudo introdutório de outubro de 2026 (bits em canal com ruído, mapeamento antipodal e BI-AWGN). A arquitetura futura do protótipo modular acrescentará representação LDPC, cálculo de LLR, decodificadores, controle experimental, persistência e visualização, conforme as fases seguintes do plano.
