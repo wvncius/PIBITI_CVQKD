@@ -1,30 +1,30 @@
 import numpy as np
 import math
+from modulation import generate_bits, bpsk_modulate
+from channel import awgn_channel
+from detection import bpsk_demodulate   
+
 
 #gerando bits aleatórios
 
 rng = np.random.default_rng(42)
 
-bits = rng.integers(0, 2, size=10000)
+bits = generate_bits(10000, rng)
 
-
-#mapeamento antipodal
-
-simbolos = 1 - 2 * bits
+simbolos = bpsk_modulate(bits)
 
 #gerar ruído gaussiano
 
 sigma = 1
-ruido = rng.normal(0, sigma, size=len(bits))
 
-recebido = simbolos + ruido
+recebido = awgn_channel(simbolos, sigma, rng)
 
 #print(" Bits gerados:", bits)
 #print(" Símbolos mapeados:", simbolos)
 #print(" Ruído gaussiano:", ruido)
 #print(" Sinal recebido:", recebido)
 
-bits_decodificados = (recebido < 0).astype(int)
+bits_decodificados = bpsk_demodulate(recebido)
 
 #print(" Bits decodificados:", bits_decodificados)
 
