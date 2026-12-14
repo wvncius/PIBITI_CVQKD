@@ -1,53 +1,68 @@
+
+"""Ponto de entrada da simulação básica BPSK em canal BI-AWGN."""
+
 import numpy as np
-import math
-from modulation import generate_bits, bpsk_modulate
-from channel import awgn_channel
-from detection import bpsk_demodulate   
 
-
-#gerando bits aleatórios
-
-rng = np.random.default_rng(42)
-
-bits = generate_bits(10000, rng)
-
-simbolos = bpsk_modulate(bits)
-
-#gerar ruído gaussiano
-
-sigma = 1
-
-recebido = awgn_channel(simbolos, sigma, rng)
-
-#print(" Bits gerados:", bits)
-#print(" Símbolos mapeados:", simbolos)
-#print(" Ruído gaussiano:", ruido)
-#print(" Sinal recebido:", recebido)
-
-bits_decodificados = bpsk_demodulate(recebido)
-
-#print(" Bits decodificados:", bits_decodificados)
-
-erros = 0
-
-for i in range(len(bits)):
-    if bits[i] != bits_decodificados[i]:
-        erros += 1
-
-print(" Número de erros:", erros)
-ber = erros / len(bits)
-print(" Taxa de erro de bit (BER):", ber)
-
-if sigma == 0:
-    ber_teorica = 0.0
+if __package__:
+    from .modulation import generate_bits, bpsk_modulate
+    from .channel import awgn_channel
+    from .detection import bpsk_demodulate
+    from .metrics import calculate_ber, theoretical_bpsk_ber
 else:
-    ber_teorica = 0.5 * math.erfc(
-        1 / (math.sqrt(2) * sigma)
-    )
+    # Compatibilidade com: python src/main.py
+    from modulation import generate_bits, bpsk_modulate
+    from channel import awgn_channel
+    from detection import bpsk_demodulate
+    from metrics import calculate_ber, theoretical_bpsk_ber
 
-print(f"BER simulada: {ber:.4f}")
-print(f"BER teórica: {ber_teorica:.4f}")
 
-diferenca = abs(ber - ber_teorica)
+def run_simulation(n_bits=10_000, sigma=1.0, seed=42):
+    """Executa uma simulação e retorna seus principais resultados."""
 
-print(f"Diferença absoluta: {diferenca:.4f}")
+    if not isinstance(n_bits, int) or isinstance(n_bits, bool) or n_bits <= 0:
+        raise ValueError("n_bits deve ser um inteiro positivo.")
+
+    rng = np.random.default_rng(seed)
+
+    # 1. Geração dos bits
+    bits = generate_bits(n_bits, rng)
+
+    # 2. Modulação BPSK
+    symbols = bpsk_modulate(bits)
+
+    # 3. Transmissão pelo canal BI-AWGN
+    received = awgn_channel(symbols, sigma, rng)
+
+    # 4. Demodulação
+    decoded_bits = bpsk_demodulate(received)
+
+    # 5. Cálculo das métricas
+    errors, simulated_ber = calculate_ber(bits, decoded_bits)
+    theoretical_ber = theoretical_bpsk_ber(sigma)
+
+    return {
+        "n_bits": n_bits,
+        "sigma": float(sigma),
+        "seed": seed,
+        "errors": errors,
+        "simulated_ber": simulated_ber,
+        "theoretical_ber": theoretical_ber,
+        "absolute_difference": abs(simulated_ber - theoretical_ber),
+    }
+
+
+def main():
+    """Executa a configuração padrão e apresenta os resultados."""
+
+    results = run_simulation()
+
+    print("Número de bits:", results["n_bits"])
+    print("Número de erros:", results["errors"])
+    print("Taxa de erro de bit (BER):", results["simulated_ber"])
+    print(f"BER simulada: {results['simulated_ber']:.4f}")
+    print(f"BER teórica: {results['theoretical_ber']:.4f}")
+    print(f"Diferença absoluta: {results['absolute_difference']:.4f}")
+
+
+if __name__ == "__main__":
+    main()
