@@ -9,13 +9,13 @@
 \titulo{Glossário de Conceitos Fundamentais de CV-QKD}
 \autor{Willian Vinícius Oliveira Araújo}
 \local{Campina Grande, PB, Brasil}
-\data{Outubro de 2026}
+\data{Novembro de 2026}
 \instituicao{
  Universidade Federal de Campina Grande (UFCG)
  \par
  Unidade Acadêmica de Engenharia Elétrica (UAEE)}
 \tipotrabalho{Documentação Técnica -- PIBITI}
-\preambulo{Glossário introdutório dos fundamentos utilizados no simulador de reconciliação de informação em sistemas CV-QKD.}
+\preambulo{Glossário introdutório dos fundamentos utilizados no estudo de um simulador de reconciliação de informação em sistemas CV-QKD. A atualização de novembro acrescenta os conceitos de códigos LDPC e decodificação iterativa estudados manualmente.}
 
 \definecolor{blue}{RGB}{41,5,195}
 \makeatletter
@@ -24,7 +24,7 @@
  pdfauthor={\@author},
  pdfsubject={PIBITI - Reconciliação da informação em CV-QKD},
  pdfcreator={LaTeX with abnTeX2},
- pdfkeywords={PIBITI, CV-QKD, BI-AWGN, reconciliação},
+ pdfkeywords={PIBITI, CV-QKD, BI-AWGN, LDPC, LLR, BP, Min-Sum},
  colorlinks=true,
  linkcolor=blue,
  citecolor=blue,
@@ -35,14 +35,15 @@
 \makeatother
 \setlength{\parindent}{1.3cm}
 \setlength{\parskip}{0.2cm}
+
 \begin{document}
 \selectlanguage{brazil}
 \frenchspacing
 \imprimircapa
 \textual
 
-\chapter{Objetivo}
-Reunir os principais conceitos utilizados no estudo inicial de um simulador elementar do canal BI-AWGN, conforme o plano de trabalho PIBITI 2026--2027. Este documento é introdutório e não descreve toda a cadeia física ou a segurança de um protocolo CV-QKD.
+\chapter{Objetivo e delimitação}
+Reunir os principais conceitos utilizados no estudo inicial de um simulador elementar do canal BI-AWGN e na preparação teórica dos módulos futuros de reconciliação. O documento acompanha o plano de trabalho PIBITI 2026--2027. A simulação BPSK/BI-AWGN descrita aqui é uma abstração binária de estudo; não representa, por si só, toda a cadeia física, a reconciliação multidimensional ou a análise de segurança de um protocolo CV-QKD.
 
 \chapter{Conceitos fundamentais}
 \section{QKD -- Distribuição Quântica de Chaves}
@@ -52,14 +53,14 @@ Reunir os principais conceitos utilizados no estudo inicial de um simulador elem
 \textit{Continuous-Variable Quantum Key Distribution}. Modalidade de QKD que utiliza observáveis contínuos, como quadraturas do campo eletromagnético. Alice e Bob obtêm dados correlacionados, mas não necessariamente idênticos.
 
 \section{Reconciliação de informação}
-Etapa de pós-processamento clássico destinada a corrigir diferenças entre dados correlacionados de Alice e Bob. Pode utilizar códigos de correção de erros, como LDPC.
+Etapa de pós-processamento clássico destinada a corrigir diferenças entre dados correlacionados de Alice e Bob. Pode utilizar códigos corretores de erros, como LDPC. O estudo de um canal binário com ruído e de um decodificador LDPC constitui uma etapa de modelagem e preparação computacional, não uma implementação completa da reconciliação multidimensional de CV-QKD.
 
 \section{Bit e símbolo antipodal}
-Um bit assume os valores 0 ou 1. No mapeamento antipodal adotado neste simulador, usa-se
+Um bit assume os valores 0 ou 1. No mapeamento antipodal adotado no simulador básico, usa-se
 \begin{equation}
 0\mapsto +1,\qquad 1\mapsto -1,\qquad x=1-2b.
 \end{equation}
-Os símbolos $+1$ e $-1$ são opostos e permitem representar uma entrada binária para o canal.
+Os símbolos $+1$ e $-1$ são opostos e representam uma entrada binária para o canal.
 
 \section{Variável aleatória e distribuição gaussiana}
 Uma variável aleatória representa o resultado numérico de um fenômeno aleatório. A distribuição normal é descrita por média $\mu$ e variância $\sigma^2$:
@@ -86,16 +87,117 @@ Para símbolos igualmente prováveis e ruído gaussiano simétrico, a estimativa
 1,&Y<0.
 \end{cases}
 \end{equation}
+A decisão dura converte cada observação em um bit estimado. Ela não preserva, por si só, o grau de confiança da observação.
 
 \section{BER -- Taxa de erro de bits}
 \textit{Bit Error Rate}. Proporção de bits detectados incorretamente em uma simulação:
 \begin{equation}
 \mathrm{BER}=\frac{N_{\mathrm{erros}}}{N_{\mathrm{bits}}}.
 \end{equation}
-Para a entrada antipodal unitária do modelo, a probabilidade teórica de erro é $P_b=Q(1/\sigma)$, sob decisão ótima com probabilidades a priori iguais.
+Para a entrada antipodal unitária do modelo, a probabilidade teórica de erro é $P_b=Q(1/\sigma)$, sob decisão ótima com probabilidades a priori iguais e a normalização adotada.
 
 \section{LDPC -- Código de paridade de baixa densidade}
-\textit{Low-Density Parity-Check}. Família de códigos corretores de erros descritos por matrizes de verificação de paridade esparsas. Sua implementação será tratada em etapas posteriores do projeto.
+\textit{Low-Density Parity-Check}. Família de códigos corretores de erros definidos por uma matriz de verificação de paridade esparsa. A matriz descreve as restrições que as sequências binárias válidas devem satisfazer. No projeto, o estudo de LDPC está em etapa preparatória; não se afirma que um decodificador esteja integrado ao simulador básico.
+
+\section{Matriz de verificação de paridade \texorpdfstring{$H$}{H}}
+Matriz binária cujas linhas representam verificações de paridade e cujas colunas representam posições de bits. Um elemento $H_{j,i}=1$ indica que o bit $i$ participa da verificação $j$; um elemento zero indica ausência dessa participação. Uma palavra binária $\mathbf{c}$ é válida quando
+\begin{equation}
+H\mathbf{c}^{T}=\mathbf{0}\pmod 2.
+\end{equation}
+A multiplicação é realizada no corpo binário, isto é, com operações módulo 2.
+
+\section{Palavra-código}
+Sequência binária que satisfaz todas as restrições de paridade definidas por $H$. Para uma matriz $H$ fixa, o conjunto de palavras-código é formado pelos vetores que produzem síndrome nula.
+
+\section{Síndrome}
+Vetor que indica o resultado das verificações de paridade de uma estimativa $\hat{\mathbf b}$:
+\begin{equation}
+\mathbf{s}=H\hat{\mathbf b}^{T}\pmod 2.
+\end{equation}
+Se todos os elementos de $\mathbf{s}$ forem zero, as verificações de paridade foram satisfeitas e a estimativa é uma palavra-código válida. Isso não garante, isoladamente, que ela seja a palavra originalmente transmitida. Uma síndrome não nula indica que pelo menos uma verificação falhou.
+
+\section{Grafo de Tanner}
+Representação bipartida da matriz $H$, formada por nós variáveis e nós de verificação. Cada coluna de $H$ corresponde a um nó variável; cada linha corresponde a um nó de verificação. Há uma aresta entre os nós $v_i$ e $c_j$ quando $H_{j,i}=1$. Assim, a matriz determina quais nós podem trocar mensagens.
+
+\section{LLR -- Razão logarítmica de verossimilhança}
+\textit{Log-Likelihood Ratio}. Medida que representa a confiança associada a uma estimativa binária. Adotando a convenção
+\begin{equation}
+L_i=\ln\left(\frac{P(b_i=0\mid y_i)}{P(b_i=1\mid y_i)}\right),
+\end{equation}
+uma LLR positiva favorece o bit 0, enquanto uma LLR negativa favorece o bit 1. Quanto maior o módulo da LLR, maior a preferência relativa por uma das hipóteses. Para BPSK antipodal $0\mapsto +1$ e $1\mapsto -1$, canal AWGN de variância $\sigma^2$ e bits equiprováveis, a LLR de canal é
+\begin{equation}
+L_i^{\mathrm{canal}}=\frac{2y_i}{\sigma^2}.
+\end{equation}
+Essa expressão é apresentada como referência matemática do modelo binário; seu uso em código deve ser verificado separadamente.
+
+\section{Passagem de mensagens}
+Processo iterativo em que nós variáveis e nós de verificação trocam valores numéricos pelas arestas do grafo de Tanner. Cada mensagem é calculada sem reutilizar, naquela mesma atualização, a mensagem recebida do nó que será seu destinatário. Essa exclusão evita devolver diretamente a mesma informação pela conexão de origem.
+
+\section{BP -- Belief Propagation}
+\textit{Belief Propagation}, ou propagação de crenças, é um algoritmo iterativo de decodificação. Os nós variáveis combinam a LLR do canal com mensagens recebidas de outros nós de verificação. Os nós de verificação calculam mensagens a partir das informações recebidas dos demais nós variáveis conectados.
+
+Para um nó variável $v$ e um nó de verificação $c$, a atualização variável--verificação é
+\begin{equation}
+L_{v\rightarrow c}=L_v^{\mathrm{canal}}+
+\sum_{c'\in N(v)\setminus\{c\}}L_{c'\rightarrow v},
+\end{equation}
+onde $N(v)$ é o conjunto de nós de verificação conectados a $v$. Na atualização verificação--variável, usando a convenção de LLR deste glossário,
+\begin{equation}
+L_{c\rightarrow v}=2\operatorname{atanh}\left(
+\prod_{v'\in N(c)\setminus\{v\}}
+\tanh\left(\frac{L_{v'\rightarrow c}}{2}\right)
+\right).
+\end{equation}
+A LLR posterior do bit é calculada combinando a informação do canal com todas as mensagens recebidas:
+\begin{equation}
+L_v^{\mathrm{post}}=L_v^{\mathrm{canal}}+
+\sum_{c\in N(v)}L_{c\rightarrow v}.
+\end{equation}
+
+\section{Min-Sum}
+Algoritmo que aproxima a atualização dos nós de verificação do BP. Em vez de calcular as funções hiperbólicas, utiliza o produto dos sinais e o menor módulo das mensagens de entrada:
+\begin{equation}
+L_{c\rightarrow v}^{\mathrm{MS}}=
+\left(\prod_{v'\in N(c)\setminus\{v\}}\operatorname{sign}(L_{v'\rightarrow c})\right)
+\min_{v'\in N(c)\setminus\{v\}}|L_{v'\rightarrow c}|.
+\end{equation}
+A simplificação reduz a complexidade dos cálculos, mas pode produzir valores diferentes dos obtidos pelo BP e afetar o desempenho da decodificação. As versões Normalized Min-Sum e Offset Min-Sum introduzem ajustes para reduzir parte dessa diferença.
+
+\section{Critério de parada}
+Após uma estimativa dos bits, calcula-se a síndrome. Se ela for nula, as verificações de paridade foram satisfeitas e o processo pode ser encerrado. Se a síndrome for não nula, o decodificador pode realizar outra iteração, desde que o limite configurado não tenha sido atingido. Se o limite for alcançado com síndrome não nula, a execução termina sem convergência. Síndrome nula não comprova, por si só, que a palavra original foi recuperada.
+
+\chapter{Exemplo didático de matriz, mensagens e síndrome}
+Considere a matriz pequena
+\begin{equation}
+H=\begin{bmatrix}1&1&0\\0&1&1\end{bmatrix}
+\end{equation}
+e as LLRs de canal
+\begin{equation}
+\mathbf{L}^{\mathrm{canal}}=\begin{bmatrix}2&-0{,}5&1{,}5\end{bmatrix}^{T}.
+\end{equation}
+A primeira linha conecta $c_1$ a $v_1$ e $v_2$; a segunda conecta $c_2$ a $v_2$ e $v_3$. Na inicialização, as mensagens variável--verificação são iguais às LLRs de canal nas respectivas arestas. Como cada nó de verificação deste exemplo tem grau dois, sua mensagem BP para um vizinho é igual à mensagem recebida do outro vizinho.
+
+As mensagens verificação--variável da primeira passagem são
+\begin{align}
+L_{c_1\rightarrow v_1}&=-0{,}5,&
+L_{c_1\rightarrow v_2}&=2,\\
+L_{c_2\rightarrow v_2}&=1{,}5,&
+L_{c_2\rightarrow v_3}&=-0{,}5.
+\end{align}
+As LLRs posteriores ficam
+\begin{equation}
+\mathbf{L}^{\mathrm{post}}=
+\begin{bmatrix}1{,}5&3&1\end{bmatrix}^{T}.
+\end{equation}
+Com a convenção adotada, a decisão dura produz $\hat{\mathbf b}=[0\;0\;0]^T$. A síndrome é
+\begin{equation}
+\mathbf{s}=H\hat{\mathbf b}^{T}\pmod 2=
+\begin{bmatrix}0\\0\end{bmatrix}.
+\end{equation}
+Logo, as duas verificações de paridade foram satisfeitas. Como a síndrome já é nula após essa passagem, um decodificador que aplique parada antecipada encerraria a execução nesse ponto. A rodada adicional trabalhada didaticamente depois serviu para praticar novas mensagens; ela não seria necessária com esse critério de parada.
+
+\chapter{Estado do trabalho}
+Os conceitos de matriz $H$, síndrome, grafo de Tanner, LLR e passagem de mensagens foram estudados por meio de um exemplo manual pequeno. BP e Min-Sum também foram explorados conceitualmente e em exercícios aritméticos. Esta documentação registra o aprendizado, mas não declara a existência de código de decodificação BP ou Min-Sum, integração LDPC ao simulador, nem comparação experimental entre os algoritmos. Essas implementações e validações permanecem como atividades futuras do projeto.
 
 \chapter{Referências orientadoras}
 \begin{itemize}

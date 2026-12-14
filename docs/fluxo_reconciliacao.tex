@@ -4,27 +4,29 @@
 \usepackage[alf]{abntex2cite}
 \usepackage{lmodern,indentfirst,microtype,amsmath,amsfonts,amssymb,graphicx,xurl,xcolor,hyperref,booktabs}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 
-\titulo{Fluxo Funcional do Simulador BI-AWGN}
+\titulo{Fluxo Funcional do Simulador e Preparação para Reconciliação LDPC}
 \autor{Willian Vinícius Oliveira Araújo}
 \local{Campina Grande, PB, Brasil}
-\data{Outubro de 2026}
+\data{Novembro de 2026}
 \instituicao{
  Universidade Federal de Campina Grande (UFCG)
  \par
  Unidade Acadêmica de Engenharia Elétrica (UAEE)}
 \tipotrabalho{Documentação Técnica -- PIBITI}
-\preambulo{Documentação do fluxo elementar de mapeamento, canal com ruído e detecção no projeto PIBITI.}
+\preambulo{Documentação do fluxo básico BPSK/BI-AWGN já estudado e da extensão conceitual planejada para os futuros módulos de reconciliação baseados em LDPC.}
 
 \definecolor{blue}{RGB}{41,5,195}
+\definecolor{green}{RGB}{20,110,70}
+\definecolor{orange}{RGB}{170,95,0}
 \makeatletter
 \hypersetup{
  pdftitle={\@title},
  pdfauthor={\@author},
  pdfsubject={PIBITI - Reconciliação da informação em CV-QKD},
  pdfcreator={LaTeX with abnTeX2},
- pdfkeywords={PIBITI, CV-QKD, BI-AWGN, reconciliação},
+ pdfkeywords={PIBITI, CV-QKD, BI-AWGN, LDPC, LLR, BP, Min-Sum},
  colorlinks=true,
  linkcolor=blue,
  citecolor=blue,
@@ -35,6 +37,7 @@
 \makeatother
 \setlength{\parindent}{1.3cm}
 \setlength{\parskip}{0.2cm}
+
 \begin{document}
 \selectlanguage{brazil}
 \frenchspacing
@@ -42,22 +45,29 @@
 \textual
 
 \chapter{Objetivo e delimitação}
-Descrever a cadeia elementar de geração de bits, mapeamento antipodal, passagem por canal BI-AWGN, detecção e cálculo de BER. Trata-se de uma base didática e computacional para os futuros módulos de reconciliação; o fluxo não implementa a reconciliação multidimensional completa nem um decodificador LDPC.
+Descrever a cadeia básica de geração de bits, mapeamento antipodal, passagem por canal BI-AWGN, detecção e cálculo de BER, além de registrar a preparação conceitual para uma futura extensão com LDPC. O fluxo implementado/validado até o momento é uma simulação binária elementar. Ele não implementa a reconciliação multidimensional completa de CV-QKD nem um decodificador LDPC.
 
+\chapter{Estado das atividades}
+A documentação separa três estados para evitar que estudo teórico seja confundido com funcionalidade de software:
+\begin{itemize}
+\item \textbf{Simulação básica:} geração de bits, mapeamento antipodal BPSK, canal BI-AWGN, decisão dura e avaliação da BER, conforme os materiais de validação de novembro.
+\item \textbf{Estudo manual:} matriz de verificação de paridade, síndrome, grafo de Tanner, significado de LLR e passagem de mensagens em um exemplo pequeno; BP e Min-Sum foram estudados conceitualmente.
+\item \textbf{Planejado, não implementado:} cálculo de LLR no programa, construção das vizinhanças a partir de $H$, decodificadores BP/Min-Sum, critérios de parada no código e testes comparativos.
+\end{itemize}
 
-
-\chapter{Diagrama funcional}
+\chapter{Fluxo básico da simulação}
+O diagrama abaixo representa a cadeia binária usada como base de experimentação e validação:
 \begin{center}
 \begin{tikzpicture}[
-    node distance=0.78cm,
-    bloco/.style={draw,rounded corners,align=center,text width=9cm,minimum height=0.9cm,inner sep=5pt},
+    node distance=0.72cm,
+    bloco/.style={draw,rounded corners,align=center,text width=9.2cm,minimum height=0.82cm,inner sep=5pt},
     seta/.style={-{Stealth[length=3mm]},thick}
 ]
-\node[bloco] (fonte) {Geração de bits $b\in\{0,1\}^n$};
+\node[bloco] (fonte) {Geração de bits $\mathbf b\in\{0,1\}^n$};
 \node[bloco,below=of fonte] (map) {Mapeamento antipodal $x_i=1-2b_i$};
-\node[bloco,below=of map] (canal) {Canal BI-AWGN $y_i=x_i+z_i$, $z_i\sim\mathcal N(0,\sigma^2)$};
-\node[bloco,below=of canal] (det) {Detecção: $\hat b_i=1$ se $y_i<0$; caso contrário, $\hat b_i=0$};
-\node[bloco,below=of det] (met) {Comparação $b_i$ vs. $\hat b_i$ e cálculo da BER};
+\node[bloco,below=of map] (canal) {Canal BI-AWGN: $y_i=x_i+z_i$, $z_i\sim\mathcal N(0,\sigma^2)$};
+\node[bloco,below=of canal] (det) {Detecção dura: $\hat b_i=1$ se $y_i<0$; caso contrário, $\hat b_i=0$};
+\node[bloco,below=of det] (met) {Comparação entre $\mathbf b$ e $\hat{\mathbf b}$; cálculo da BER};
 \draw[seta] (fonte) -- (map);
 \draw[seta] (map) -- (canal);
 \draw[seta] (canal) -- (det);
@@ -65,95 +75,87 @@ Descrever a cadeia elementar de geração de bits, mapeamento antipodal, passage
 \end{tikzpicture}
 \end{center}
 
-\chapter{Etapas e responsabilidades}
+\chapter{Etapas e responsabilidades da cadeia básica}
 \begin{enumerate}
 \item \textbf{Fonte:} gerar bits pseudoaleatórios com semente registrada para reprodutibilidade.
-\item \textbf{Mapeamento:} converter cada bit em um símbolo antipodal $+1$ ou $-1$, usando uma convenção única.
-\item \textbf{Canal:} adicionar ruído gaussiano independente com média zero e variância configurável $\sigma^2$.
-\item \textbf{Detector:} estimar os bits a partir do sinal das observações recebidas.
-\item \textbf{Métricas:} contar diferenças entre bits enviados e detectados, calculando
+\item \textbf{Mapeamento:} converter cada bit em um símbolo antipodal, usando a convenção $0\mapsto+1$ e $1\mapsto-1$.
+\item \textbf{Canal:} adicionar ruído gaussiano independente, de média zero e variância configurável $\sigma^2$.
+\item \textbf{Detector:} estimar os bits a partir do sinal das observações recebidas, usando limiar zero.
+\item \textbf{Métricas:} contar as diferenças entre bits transmitidos e detectados, calculando
 \begin{equation}
 \mathrm{BER}=\frac{\sum_{i=1}^{n}\mathbf{1}\{b_i\ne\hat b_i\}}{n}.
 \end{equation}
 \end{enumerate}
 
-\chapter{Exemplo verificável}
+\chapter{Extensão conceitual planejada: reconciliação LDPC}
+A extensão abaixo registra a sequência lógica que deverá orientar a arquitetura futura. Os blocos desta seção são \textbf{planejados}; não indicam que o decodificador já esteja disponível no código.
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=0.58cm,
+    bloco/.style={draw,rounded corners,align=center,text width=10.0cm,minimum height=0.78cm,inner sep=5pt},
+    seta/.style={-{Stealth[length=3mm]},thick},
+    planejado/.style={draw=orange,dashed,rounded corners,inner sep=0.28cm}
+]
+\node[bloco] (obs) {Observações recebidas do canal $\mathbf y$ e matriz de paridade $H$};
+\node[bloco,below=of obs] (llr) {Cálculo das LLRs de canal $\mathbf L^{\mathrm{canal}}$};
+\node[bloco,below=of llr] (grafo) {Construção das vizinhanças / grafo de Tanner a partir de $H$};
+\node[bloco,below=of grafo] (msg) {Inicialização e troca iterativa de mensagens: BP ou Min-Sum};
+\node[bloco,below=of msg] (post) {Cálculo das LLRs posteriores e decisão dos bits $\hat{\mathbf b}$};
+\node[bloco,below=of post] (sind) {Cálculo da síndrome $\mathbf s=H\hat{\mathbf b}^{T}\pmod 2$};
+\node[bloco,below=of sind] (decisao) {Verificar a síndrome: $\mathbf s=\mathbf 0$?};
+\node[bloco,below=of decisao] (sucesso) {Sim: encerrar com uma palavra-código válida};
+\draw[seta] (obs) -- (llr);
+\draw[seta] (llr) -- (grafo);
+\draw[seta] (grafo) -- (msg);
+\draw[seta] (msg) -- (post);
+\draw[seta] (post) -- (sind);
+\draw[seta] (sind) -- (decisao);
+\draw[seta] (decisao) -- node[right,font=\small]{sim} (sucesso);
+\draw[seta] (decisao.west) -- ++(-1.05,0) |- node[pos=0.25,left,align=right,font=\small]{\shortstack{não: repetir\\se houver limite}} (msg.west);
+\node[planejado,fit=(obs)(llr)(grafo)(msg)(post)(sind)(decisao)(sucesso)] {};
+\end{tikzpicture}
+\end{center}
+
+A matriz $H$ define as restrições de paridade e as conexões do grafo de Tanner. Os nós variáveis e de verificação trocam mensagens pelas arestas. Em cada atualização, o nó que envia uma mensagem exclui a informação recebida do próprio destinatário. O processo produz novas LLRs posteriores e estimativas dos bits.
+
+No BP, a atualização dos nós de verificação utiliza a expressão exata baseada em funções hiperbólicas. No Min-Sum, essa operação é aproximada pelo produto dos sinais e pelo menor módulo das mensagens recebidas. O Min-Sum simplifica os cálculos, mas pode produzir valores diferentes dos obtidos pelo BP.
+
+\section{Critério de parada previsto}
+Após cada estimativa, calcula-se a síndrome. Se $\mathbf s=\mathbf 0$, todas as verificações de paridade foram satisfeitas e o algoritmo pode encerrar. Se a síndrome for não nula, uma nova iteração pode ser executada enquanto houver iterações disponíveis. Ao atingir o limite com síndrome não nula, a execução deve terminar indicando que não houve convergência. Síndrome nula indica uma palavra-código válida, mas não prova isoladamente que ela seja a palavra originalmente transmitida.
+
+\chapter{Exemplo didático verificado manualmente}
+Considere
+\begin{equation}
+H=\begin{bmatrix}1&1&0\\0&1&1\end{bmatrix},\qquad
+\mathbf L^{\mathrm{canal}}=\begin{bmatrix}2&-0{,}5&1{,}5\end{bmatrix}^{T}.
+\end{equation}
+A matriz conecta $c_1$ aos nós variáveis $v_1$ e $v_2$, e conecta $c_2$ aos nós $v_2$ e $v_3$. Na primeira passagem, as mensagens variável--verificação são iguais às LLRs de canal nas arestas. Como os dois nós de verificação têm grau dois, cada mensagem BP de saída é igual à mensagem recebida do outro nó variável:
+\begin{align}
+L_{c_1\rightarrow v_1}&=-0{,}5,&L_{c_1\rightarrow v_2}&=2,\\
+L_{c_2\rightarrow v_2}&=1{,}5,&L_{c_2\rightarrow v_3}&=-0{,}5.
+\end{align}
+As LLRs posteriores são
+\begin{equation}
+\mathbf L^{\mathrm{post}}=\begin{bmatrix}1{,}5&3&1\end{bmatrix}^{T},
+\end{equation}
+produzindo a decisão $\hat{\mathbf b}=[0\;0\;0]^T$. A síndrome é
+\begin{equation}
+\mathbf s=H\hat{\mathbf b}^{T}\pmod 2=\begin{bmatrix}0\\0\end{bmatrix}.
+\end{equation}
+Portanto, as duas verificações de paridade foram satisfeitas. Com parada antecipada habilitada, o decodificador encerraria após essa primeira passagem. Uma segunda rodada foi calculada posteriormente como exercício adicional de troca de mensagens, não como necessidade do critério de parada.
+
+\chapter{Exemplo numérico da cadeia básica}
 Para $b=1$, temos $x=1-2(1)=-1$. Se o ruído sorteado for $z=+0{,}4$, então
 \begin{equation}
 y=-1+0{,}4=-0{,}6.
 \end{equation}
 Como $y<0$, o detector estima $\hat b=1$: não houve erro nesta observação.
 
-\chapter{Validação experimental do canal BI-AWGN}
+\chapter{Relação com o plano de trabalho e próximos passos}
+O plano de trabalho de novembro prevê o estudo da matriz de paridade, síndrome, grafo de Tanner, significado de LLR e uma passagem de mensagens, acompanhado de um exemplo pequeno verificado e de um catálogo inicial de requisitos. O exemplo didático registrado neste documento atende à parte de fundamentos e verificação manual. A simulação básica BPSK/BI-AWGN permanece como a etapa computacional de referência.
 
-Para validar a implementação computacional do canal
-BI-AWGN, foram realizadas simulações com diferentes
-valores de desvio padrão do ruído ($\sigma$).
-
-Em cada experimento, foram transmitidos 10.000 bits,
-utilizando mapeamento antipodal e detecção por limiar
-zero. A taxa de erro de bit experimental foi calculada
-pela razão entre o número de bits detectados
-incorretamente e o total de bits transmitidos:
-
-\begin{equation}
-\mathrm{BER}_{\text{simulada}} =
-\frac{N_{\text{erros}}}{N_{\text{bits}}}.
-\end{equation}
-
-Para a comparação teórica, foi utilizada a expressão:
-
-\begin{equation}
-\mathrm{BER}_{\text{teórica}} =
-\frac{1}{2}\operatorname{erfc}
-\left(
-\frac{1}{\sqrt{2}\sigma}
-\right),
-\quad \sigma > 0.
-\end{equation}
-
-Para $\sigma=0$, considera-se BER teórica igual a zero,
-uma vez que não há ruído no canal.
-
-\section{Resultados experimentais}
-
-A Tabela~\ref{tab:validacao-biawn} apresenta os resultados
-obtidos para três configurações de ruído.
-
-\begin{table}[htbp]
-\centering
-\caption{Resultados experimentais do canal BI-AWGN}
-\label{tab:validacao-biawn}
-\begin{tabular}{c|c|c|c|c}
-\toprule
-$\sigma$ & Erros & BER simulada &
-BER teórica & Diferença absoluta \\
-\midrule
-0,0 & 0 & 0,0000 & 0,0000 & 0,0000 \\
-0,5 & 220 & 0,0220 & 0,0228 & 0,0008 \\
-1,0 & 1595 & 0,1595 & 0,1587 & 0,0008 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Os resultados demonstram que o aumento do desvio padrão
-do ruído provoca o aumento da taxa de erro de bit.
-Esse comportamento está de acordo com o modelo
-matemático do canal BI-AWGN.
-
-Também se observa que os valores experimentais são
-próximos dos valores teóricos. As pequenas diferenças
-são esperadas, pois a simulação utiliza uma quantidade
-finita de bits, enquanto a expressão teórica representa
-a probabilidade de erro do modelo.
-
-Portanto, os experimentos fornecem uma validação
-inicial da implementação computacional do canal
-BI-AWGN, demonstrando sua compatibilidade com o
-comportamento matemático esperado.
-
-\chapter{Relação com o plano de trabalho}
-Este diagrama atende ao estudo introdutório de outubro de 2026 (bits em canal com ruído, mapeamento antipodal e BI-AWGN). A arquitetura futura do protótipo modular acrescentará representação LDPC, cálculo de LLR, decodificadores, controle experimental, persistência e visualização, conforme as fases seguintes do plano.
+A próxima etapa deve definir módulos, responsabilidades, entradas e saídas, requisitos obrigatórios e opcionais e critérios simples de aceitação. Também permanece necessária a elaboração do catálogo inicial de requisitos para completar o conjunto de entregas previsto para novembro.
 
 \chapter{Referências orientadoras}
 \begin{itemize}
